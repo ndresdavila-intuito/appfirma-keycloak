@@ -1,0 +1,56 @@
+name: intuito_keycloak
+
+services:
+  intuito_postgres_keycloak:
+    container_name: intuito_postgres_keycloak
+    image: postgres:15.6-alpine3.19
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGPORT: ${POSTGRES_PORT}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT}:${POSTGRES_PORT}"
+    networks:
+      - intuito_keycloak_network
+    volumes:
+      - intuito_postgres_keycloak_data:/var/lib/postgresql/data
+
+  intuito_keycloak:
+    container_name: intuito_keycloak
+    image: intuito_custom_keycloak
+    build:
+      context: .
+    restart: always
+    environment:
+      KC_HOSTNAME_URL: ${KC_HOSTNAME_URL}
+      KC_HOSTNAME_ADMIN_URL: ${KC_HOSTNAME_ADMIN_URL}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB_VENDOR: ${KC_DB_VENDOR}
+      KC_DB: ${KC_DB}
+      KC_DB_URL_HOST: ${KC_DB_URL_HOST}
+      KC_DB_SCHEMA: ${KC_DB_SCHEMA}
+      KC_DB_USERNAME: ${KC_DB_USERNAME}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_DB_URL_PORT: ${KC_DB_URL_PORT}
+      KC_DB_URL_DATABASE: ${KC_DB_URL_DATABASE}
+      KC_PROXY: edge
+      KC_PROXY_HEADERS: forwarded
+    depends_on:
+      - intuito_postgres_keycloak
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT}:8080"
+    networks:
+      - intuito_keycloak_network
+    command: ["start-dev", "--http-enabled=true"]
+
+volumes:
+  intuito_postgres_keycloak_data:
+    driver: local
+
+networks:
+  intuito_keycloak_network:
+    name: intuito_keycloak_network
+    driver: bridge
